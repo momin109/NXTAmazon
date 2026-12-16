@@ -1,5 +1,6 @@
 "use client";
 import React from "react";
+import { SessionProvider } from "next-auth/react";
 import useCartSidebar from "@/hooks/use-cart-sidebar";
 import CartSidebar from "./cart-sidebar";
 import { Toaster } from "../ui/toaster";
@@ -12,7 +13,7 @@ export default function ClientProviders({
   const isCartSidebarOpen = useCartSidebar();
 
   return (
-    <>
+    <SessionProvider>
       {isCartSidebarOpen ? (
         <div className="flex min-h-screen">
           <div className="flex-1 overflow-hidden">{children}</div>
@@ -22,6 +23,6 @@ export default function ClientProviders({
         <div>{children}</div>
       )}
       <Toaster />
-    </>
+    </SessionProvider>
   );
 }

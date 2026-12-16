@@ -95,8 +95,9 @@ export const CartSchema = z.object({
 // USER
 const UserName = z
   .string()
+  .trim()
   .min(2, { message: "Username must be at least 2 characters" })
-  .max(50, { message: "Username must be at most 30 characters" });
+  .max(50, { message: "Username must be at most 50 characters" });
 const Email = z.string().min(1, "Email is required").email("Email is invalid");
 // Sign-in only checks presence, so accounts created under the old (weaker) rules can still log in.
 const Password = z.string().min(1, "Password is required");
@@ -144,6 +145,21 @@ export const UserSignUpSchema = UserSignInSchema.extend({
   message: "Passwords don't match",
   path: ["confirmPassword"],
 });
+
+export const UserProfileUpdateSchema = z.object({
+  name: UserName,
+});
+
+export const ChangePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Current password is required"),
+    newPassword: NewPassword,
+    confirmNewPassword: z.string().min(1, "Please confirm your new password"),
+  })
+  .refine((data) => data.newPassword === data.confirmNewPassword, {
+    message: "Passwords don't match",
+    path: ["confirmNewPassword"],
+  });
 
 const MongoId = z
   .string()

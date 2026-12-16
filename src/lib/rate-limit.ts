@@ -133,4 +133,14 @@ export const RATE_LIMITS = {
     limit: 30,
     windowSeconds: 10 * MIN,
   }),
+  profileUpdate: (userId: string): RateLimitRule => ({
+    key: `profile:user:${userId}`,
+    limit: 20,
+    windowSeconds: 10 * MIN,
+  }),
+  changePassword: (userId: string): RateLimitRule => ({
+    key: `password:user:${userId}`,
+    limit: 5,
+    windowSeconds: 15 * MIN,
+  }),
 } as const;
