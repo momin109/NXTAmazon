@@ -51,7 +51,7 @@ export default async function Page() {
       items: bestSellers,
       link: {
         text: "View All",
-        href: "/search?tag=new-arrival",
+        href: "/search?tag=best-seller",
       },
     },
     {
@@ -59,7 +59,7 @@ export default async function Page() {
       items: featureds,
       link: {
         text: "Shop Now",
-        href: "/search?tag=new-arrival",
+        href: "/search?tag=featured",
       },
     },
   ];

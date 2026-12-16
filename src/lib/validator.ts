@@ -45,6 +45,21 @@ export const ProductInputSchema = z.object({
     .nonnegative("Number of sales must be a non-negative number"),
 });
 
+export const PRODUCT_SEARCH_SORTS = [
+  "newest",
+  "price-low-to-high",
+  "price-high-to-low",
+] as const;
+
+export const SearchProductsQuerySchema = z.object({
+  q: z.string().trim().max(100).catch(""),
+  category: z.string().trim().max(60).catch("all"),
+  tag: z.string().trim().max(60).catch("all"),
+  sort: z.enum(PRODUCT_SEARCH_SORTS).catch("newest"),
+  page: z.coerce.number().int().min(1).max(1000).catch(1),
+  limit: z.coerce.number().int().min(1).max(24).catch(9),
+});
+
 // Order Item
 export const OrderItemSchema = z.object({
   clientId: z.string().min(1, "clientId is required"),

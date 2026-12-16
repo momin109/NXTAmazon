@@ -9,11 +9,18 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { APP_NAME } from "@/lib/constants";
-const categories = ["men", "women", "kids", "accessories"];
+import { getAllCategories } from "@/lib/actions/product.actions";
+
 export default async function Search() {
+  let categories: string[] = [];
+  try {
+    categories = await getAllCategories();
+  } catch {
+    categories = [];
+  }
   return (
     <form action="/search" method="GET" className="flex  items-stretch h-10 ">
-      <Select name="category">
+      <Select name="category" defaultValue="all">
         <SelectTrigger className="w-auto h-full dark:border-gray-200 bg-gray-100 text-black border-r  rounded-r-none rounded-l-md">
           <SelectValue placeholder="All" />
         </SelectTrigger>
