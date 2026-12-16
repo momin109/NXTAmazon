@@ -41,20 +41,19 @@ export default async function AccountPage() {
           </Card>
         </Link>
 
-        <Card className="h-full opacity-80">
-          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
-            <div className="flex items-center gap-3">
-              <MapPin className="h-6 w-6 text-muted-foreground" />
+        <Link href="/account/addresses" className="block group">
+          <Card className="h-full transition-colors group-hover:border-primary">
+            <CardHeader className="flex flex-row items-center gap-3 pb-2">
+              <MapPin className="h-6 w-6 text-primary" />
               <CardTitle className="text-lg">Saved Addresses</CardTitle>
-            </div>
-            <Badge variant="secondary">Coming Soon</Badge>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">
-              Manage your shipping addresses and set a default delivery location.
-            </p>
-          </CardContent>
-        </Card>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground">
+                Manage your shipping addresses and set a default delivery location.
+              </p>
+            </CardContent>
+          </Card>
+        </Link>
 
         <Card className="h-full opacity-80">
           <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">

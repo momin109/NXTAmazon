@@ -66,15 +66,21 @@ export const OrderItemSchema = z.object({
   color: z.string().optional(),
 });
 
+export const MAX_SAVED_ADDRESSES = 10;
+
 //cart
 export const ShippingAddressSchema = z.object({
-  fullName: z.string().min(1, "Full name is required"),
-  street: z.string().min(1, "Address is required"),
-  city: z.string().min(1, "City is required"),
-  postalCode: z.string().min(1, "Postal code is required"),
-  province: z.string().min(1, "Province is required"),
-  phone: z.string().min(1, "Phone number is required"),
-  country: z.string().min(1, "Country is required"),
+  fullName: z.string().trim().min(1, "Full name is required"),
+  street: z.string().trim().min(1, "Address is required"),
+  city: z.string().trim().min(1, "City is required"),
+  postalCode: z.string().trim().min(1, "Postal code is required"),
+  province: z.string().trim().min(1, "Province is required"),
+  phone: z.string().trim().min(1, "Phone number is required"),
+  country: z.string().trim().min(1, "Country is required"),
+});
+
+export const SavedAddressInputSchema = ShippingAddressSchema.extend({
+  isDefault: z.boolean().optional(),
 });
 
 export const CartSchema = z.object({

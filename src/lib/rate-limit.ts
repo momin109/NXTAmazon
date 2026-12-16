@@ -143,4 +143,9 @@ export const RATE_LIMITS = {
     limit: 5,
     windowSeconds: 15 * MIN,
   }),
+  addressManage: (userId: string): RateLimitRule => ({
+    key: `address:user:${userId}`,
+    limit: 30,
+    windowSeconds: 10 * MIN,
+  }),
 } as const;

@@ -43,6 +43,7 @@ import {
   DEFAULT_PAYMENT_METHOD,
 } from "@/lib/constants";
 import { createOrder } from "@/lib/actions/order.actions";
+import type { SavedAddress } from "@/lib/actions/user.actions";
 import { toast } from "@/hooks/use-toast";
 
 const shippingAddressDefaultValues =
@@ -66,8 +67,14 @@ const shippingAddressDefaultValues =
         country: "",
       };
 
-const CheckoutForm = () => {
+const CheckoutForm = ({
+  savedAddresses = [],
+}: {
+  savedAddresses?: SavedAddress[];
+}) => {
   const router = useRouter();
+  const defaultSavedAddress =
+    savedAddresses.find((a) => a.isDefault) ?? savedAddresses[0];
 
   const {
     cart: {
@@ -91,7 +98,8 @@ const CheckoutForm = () => {
 
   const shippingAddressForm = useForm<ShippingAddress>({
     resolver: zodResolver(ShippingAddressSchema),
-    defaultValues: shippingAddress || shippingAddressDefaultValues,
+    defaultValues:
+      shippingAddress || defaultSavedAddress || shippingAddressDefaultValues,
   });
   const onSubmitShippingAddress: SubmitHandler<ShippingAddress> = (values) => {
     setShippingAddress(values);
@@ -99,15 +107,24 @@ const CheckoutForm = () => {
   };
 
   useEffect(() => {
-    if (!isMounted || !shippingAddress) return;
-    shippingAddressForm.setValue("fullName", shippingAddress.fullName);
-    shippingAddressForm.setValue("street", shippingAddress.street);
-    shippingAddressForm.setValue("city", shippingAddress.city);
-    shippingAddressForm.setValue("country", shippingAddress.country);
-    shippingAddressForm.setValue("postalCode", shippingAddress.postalCode);
-    shippingAddressForm.setValue("province", shippingAddress.province);
-    shippingAddressForm.setValue("phone", shippingAddress.phone);
-  }, [items, isMounted, router, shippingAddress, shippingAddressForm]);
+    if (!isMounted) return;
+    const active = shippingAddress ?? defaultSavedAddress;
+    if (!active) return;
+    shippingAddressForm.setValue("fullName", active.fullName);
+    shippingAddressForm.setValue("street", active.street);
+    shippingAddressForm.setValue("city", active.city);
+    shippingAddressForm.setValue("country", active.country);
+    shippingAddressForm.setValue("postalCode", active.postalCode);
+    shippingAddressForm.setValue("province", active.province);
+    shippingAddressForm.setValue("phone", active.phone);
+  }, [
+    items,
+    isMounted,
+    router,
+    shippingAddress,
+    defaultSavedAddress,
+    shippingAddressForm,
+  ]);
 
   const [isAddressSelected, setIsAddressSelected] = useState<boolean>(false);
   const [isPaymentMethodSelected, setIsPaymentMethodSelected] =
@@ -287,6 +304,53 @@ const CheckoutForm = () => {
                   >
                     <Card className="md:ml-8 my-4">
                       <CardContent className="p-4 space-y-2">
+                        {savedAddresses.length > 0 && (
+                          <div className="mb-4 space-y-2 border-b pb-4">
+                            <div className="flex items-center justify-between">
+                              <span className="text-sm font-semibold">
+                                Saved addresses
+                              </span>
+                              <Link
+                                href="/account/addresses"
+                                className="text-xs text-primary hover:underline"
+                              >
+                                Manage addresses
+                              </Link>
+                            </div>
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                              {savedAddresses.map((addr) => (
+                                <button
+                                  key={addr.id}
+                                  type="button"
+                                  onClick={() => {
+                                    const picked: ShippingAddress = {
+                                      fullName: addr.fullName,
+                                      street: addr.street,
+                                      city: addr.city,
+                                      province: addr.province,
+                                      postalCode: addr.postalCode,
+                                      country: addr.country,
+                                      phone: addr.phone,
+                                    };
+                                    shippingAddressForm.reset(picked);
+                                    setShippingAddress(picked);
+                                    setIsAddressSelected(true);
+                                  }}
+                                  className="rounded-md border p-2.5 text-left text-xs transition-colors hover:border-primary"
+                                >
+                                  <div className="font-semibold">
+                                    {addr.fullName}
+                                    {addr.isDefault ? " (Default)" : ""}
+                                  </div>
+                                  <div className="text-muted-foreground">
+                                    {addr.street}, {addr.city}, {addr.province}{" "}
+                                    {addr.postalCode}
+                                  </div>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                         <div className="text-lg font-bold mb-2">
                           Your address
                         </div>

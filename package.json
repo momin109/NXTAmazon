@@ -16,6 +16,7 @@
     "test:phase1": "npx tsx ./scripts/tests/phase1.test.ts",
     "test:phase1a": "npx tsx ./scripts/tests/phase1a.test.ts",
     "test:phase1b1": "npx tsx ./scripts/tests/phase1b1.test.ts",
+    "test:phase1b2": "npx tsx ./scripts/tests/phase1b2.test.ts",
     "test:phase1b": "npx tsx ./scripts/tests/phase1b.test.ts",
     "test:phase1c": "npx tsx ./scripts/tests/phase1c.test.ts",
     "test:phase1d": "npx tsx ./scripts/tests/phase1d.test.ts",

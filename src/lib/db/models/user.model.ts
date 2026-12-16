@@ -2,11 +2,35 @@ import { IUserInput } from "@/types";
 import { Document, Model, model, models, Schema } from "mongoose";
 import { DEFAULT_ROLE, ROLES } from "@/lib/rbac";
 
+export interface ISavedAddress {
+  _id: string;
+  fullName: string;
+  street: string;
+  city: string;
+  province: string;
+  postalCode: string;
+  country: string;
+  phone: string;
+  isDefault: boolean;
+}
+
 export interface IUser extends Document<string>, IUserInput {
   _id: string;
+  addresses?: ISavedAddress[];
   createdAt: Date;
   updatedAt: Date;
 }
+
+const savedAddressSchema = new Schema<ISavedAddress>({
+  fullName: { type: String, required: true, trim: true },
+  street: { type: String, required: true, trim: true },
+  city: { type: String, required: true, trim: true },
+  province: { type: String, required: true, trim: true },
+  postalCode: { type: String, required: true, trim: true },
+  country: { type: String, required: true, trim: true },
+  phone: { type: String, required: true, trim: true },
+  isDefault: { type: Boolean, default: false },
+});
 
 const userSchema = new Schema<IUser>(
   {
@@ -34,6 +58,7 @@ const userSchema = new Schema<IUser>(
       country: { type: String },
       phone: { type: String },
     },
+    addresses: { type: [savedAddressSchema], default: [] },
     paymentMethod: { type: String },
   },
   {
