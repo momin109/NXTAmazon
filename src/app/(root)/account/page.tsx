@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { MapPin, PackageCheck, UserCog } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { getCurrentUser } from "@/lib/auth/guards";
 
 export const metadata: Metadata = {
@@ -55,20 +54,19 @@ export default async function AccountPage() {
           </Card>
         </Link>
 
-        <Card className="h-full opacity-80">
-          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
-            <div className="flex items-center gap-3">
-              <PackageCheck className="h-6 w-6 text-muted-foreground" />
+        <Link href="/account/orders" className="block group">
+          <Card className="h-full transition-colors group-hover:border-primary">
+            <CardHeader className="flex flex-row items-center gap-3 pb-2">
+              <PackageCheck className="h-6 w-6 text-primary" />
               <CardTitle className="text-lg">Your Orders</CardTitle>
-            </div>
-            <Badge variant="secondary">Coming Soon</Badge>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">
-              Track, filter, and manage your recent purchases and deliveries.
-            </p>
-          </CardContent>
-        </Card>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground">
+                Track, filter, and manage your recent purchases and deliveries.
+              </p>
+            </CardContent>
+          </Card>
+        </Link>
       </div>
     </div>
   );

@@ -192,6 +192,23 @@ export const CreateOrderInputSchema = z.object({
   deliveryDateIndex: z.number().int().min(0).optional(),
 });
 
+export const ORDER_HISTORY_STATUSES = [
+  "all",
+  "paid",
+  "unpaid",
+  "processing",
+  "delivered",
+  "cancelled",
+] as const;
+export const ORDER_HISTORY_SORTS = ["newest", "oldest"] as const;
+
+export const MyOrdersQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(1000).catch(1),
+  limit: z.coerce.number().int().min(1).max(20).catch(10),
+  status: z.enum(ORDER_HISTORY_STATUSES).catch("all"),
+  sort: z.enum(ORDER_HISTORY_SORTS).catch("newest"),
+});
+
 // Order
 export const OrderInputSchema = z.object({
   user: z.union([

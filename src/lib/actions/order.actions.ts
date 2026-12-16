@@ -6,7 +6,13 @@ import {
   AVAILABLE_PAYMENT_METHODS,
 } from "../constants";
 import { connectToDatabase } from "../db";
-import { CreateOrderInputSchema, OrderInputSchema } from "../validator";
+import {
+  CreateOrderInputSchema,
+  MyOrdersQuerySchema,
+  OrderInputSchema,
+  type ORDER_HISTORY_SORTS,
+  type ORDER_HISTORY_STATUSES,
+} from "../validator";
 import Order, { IOrder } from "../db/models/order.model";
 import Product from "../db/models/product.model";
 import { paypal } from "../paypal";
@@ -73,6 +79,107 @@ export async function getOrderById(orderId: string): Promise<IOrder | null> {
   const order = await Order.findById(orderId);
   if (!order || !canAccessOrder(order, user)) return null;
   return JSON.parse(JSON.stringify(order));
+}
+
+export type MyOrderSummary = {
+  _id: string;
+  createdAt: string;
+  totalPrice: number;
+  isPaid: boolean;
+  paidAt?: string;
+  isDelivered: boolean;
+  deliveredAt?: string;
+  isCancelled: boolean;
+  isRefunded: boolean;
+  refundAmount?: number;
+  paymentMethod: string;
+  paymentStatus?: string;
+  itemCount: number;
+};
+
+export async function getMyOrders(rawInput?: {
+  page?: unknown;
+  limit?: unknown;
+  status?: unknown;
+  sort?: unknown;
+}): Promise<{
+  orders: MyOrderSummary[];
+  page: number;
+  limit: number;
+  totalOrders: number;
+  totalPages: number;
+  status: (typeof ORDER_HISTORY_STATUSES)[number];
+  sort: (typeof ORDER_HISTORY_SORTS)[number];
+}> {
+  const user = await requireUser();
+  const parsed = MyOrdersQuerySchema.parse(rawInput ?? {});
+
+  const filter: Record<string, unknown> = { user: user.id };
+  switch (parsed.status) {
+    case "paid":
+      filter.isPaid = true;
+      filter.isCancelled = { $ne: true };
+      break;
+    case "unpaid":
+      filter.isPaid = false;
+      filter.isCancelled = { $ne: true };
+      break;
+    case "processing":
+      filter.isDelivered = false;
+      filter.isCancelled = { $ne: true };
+      break;
+    case "delivered":
+      filter.isDelivered = true;
+      filter.isCancelled = { $ne: true };
+      break;
+    case "cancelled":
+      filter.isCancelled = true;
+      break;
+    case "all":
+    default:
+      break;
+  }
+
+  await connectToDatabase();
+  const totalOrders = await Order.countDocuments(filter);
+  const totalPages = Math.max(1, Math.ceil(totalOrders / parsed.limit));
+  const safePage = Math.min(parsed.page, totalPages);
+
+  const docs = await Order.find(filter)
+    .sort({ createdAt: parsed.sort === "oldest" ? 1 : -1 })
+    .skip((safePage - 1) * parsed.limit)
+    .limit(parsed.limit)
+    .select(
+      "_id createdAt totalPrice isPaid paidAt isDelivered deliveredAt isCancelled isRefunded refundAmount paymentMethod paymentResult.status items.quantity"
+    );
+
+  const orders: MyOrderSummary[] = docs.map((doc) => ({
+    _id: String(doc._id),
+    createdAt: doc.createdAt ? new Date(doc.createdAt).toISOString() : "",
+    totalPrice: doc.totalPrice,
+    isPaid: Boolean(doc.isPaid),
+    paidAt: doc.paidAt ? new Date(doc.paidAt).toISOString() : undefined,
+    isDelivered: Boolean(doc.isDelivered),
+    deliveredAt: doc.deliveredAt
+      ? new Date(doc.deliveredAt).toISOString()
+      : undefined,
+    isCancelled: Boolean(doc.isCancelled),
+    isRefunded: Boolean(doc.isRefunded),
+    refundAmount: doc.refundAmount,
+    paymentMethod: doc.paymentMethod,
+    paymentStatus: doc.paymentResult?.status,
+    itemCount: (doc.items ?? []).reduce((sum, i) => sum + (i.quantity || 0), 0),
+  }));
+
+  return {
+    orders,
+    page: safePage,
+    limit: parsed.limit,
+    totalOrders,
+    totalPages,
+    status: parsed.status,
+    sort: parsed.sort,
+  };
 }
 
 export async function createPayPalOrder(orderId: string) {

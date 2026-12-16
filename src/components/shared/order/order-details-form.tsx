@@ -14,7 +14,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { IOrder } from "@/lib/db/models/order.model";
-import { cn, formatDateTime } from "@/lib/utils";
+import { cn, formatCurrency, formatDateTime } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import ProductPrice from "../product/product-price";
 
@@ -32,14 +32,21 @@ export default function OrderDetailsForm({
     shippingPrice,
     totalPrice,
     paymentMethod,
+    paymentResult,
     isPaid,
     paidAt,
     isDelivered,
     isCancelled,
     cancelReason,
+    isRefunded,
+    refundedAt,
+    refundAmount,
     deliveredAt,
     expectedDeliveryDate,
   } = order;
+  const hasPartialRefund =
+    !isRefunded &&
+    (paymentResult?.status === "PARTIALLY_REFUNDED" || (refundAmount ?? 0) > 0);
 
   return (
     <div className="grid md:grid-cols-3 md:gap-5">
@@ -82,13 +89,38 @@ export default function OrderDetailsForm({
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-4 gap-4">
-            <h2 className="text-xl pb-4">Payment Method</h2>
+          <CardContent className="p-4 gap-4 space-y-2">
+            <h2 className="text-xl pb-2">Payment Method</h2>
             <p>{paymentMethod}</p>
-            {isPaid ? (
-              <Badge>Paid at {formatDateTime(paidAt!).dateTime}</Badge>
-            ) : (
-              <Badge variant="destructive">Not paid</Badge>
+            <div className="flex flex-wrap gap-2">
+              {isPaid ? (
+                <Badge>Paid at {formatDateTime(paidAt!).dateTime}</Badge>
+              ) : paymentResult?.status === "FAILED" && !isCancelled ? (
+                <Badge variant="destructive">Payment failed</Badge>
+              ) : (
+                <Badge variant="destructive">Not paid</Badge>
+              )}
+              {isRefunded && (
+                <Badge variant="secondary">
+                  Refunded
+                  {typeof refundAmount === "number"
+                    ? ` (${formatCurrency(refundAmount)})`
+                    : ""}
+                </Badge>
+              )}
+              {hasPartialRefund && (
+                <Badge variant="secondary">
+                  Partially refunded
+                  {typeof refundAmount === "number"
+                    ? ` (${formatCurrency(refundAmount)})`
+                    : ""}
+                </Badge>
+              )}
+            </div>
+            {refundedAt && (
+              <p className="text-xs text-muted-foreground">
+                Refund recorded at {formatDateTime(refundedAt).dateTime}
+              </p>
             )}
           </CardContent>
         </Card>
@@ -164,7 +196,7 @@ export default function OrderDetailsForm({
               </div>
             </div>
 
-            {!isPaid && ["Stripe", "PayPal"].includes(paymentMethod) && (
+            {!isPaid && !isCancelled && ["Stripe", "PayPal"].includes(paymentMethod) && (
               <Link
                 className={cn(buttonVariants(), "w-full")}
                 href={`/checkout/${order._id}`}
