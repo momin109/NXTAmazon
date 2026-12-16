@@ -27,7 +27,12 @@ M._load = function (request: string, ...rest: unknown[]) {
   }
   if (request === "next/cache") return { revalidatePath() {} };
   if (request === "next/headers") return { headers: async () => new Headers() };
-  if (request === "next/navigation") return { redirect() {} };
+  if (request === "next/navigation") {
+    return {
+      redirect() {},
+      useRouter: () => ({ refresh() {}, push() {} }),
+    };
+  }
   return originalLoad.call(this, request, ...rest);
 };
 

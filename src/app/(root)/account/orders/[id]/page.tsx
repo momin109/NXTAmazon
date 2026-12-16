@@ -45,6 +45,7 @@ export default async function OrderDetailsPage(props: {
       <OrderDetailsForm
         order={order}
         isAdmin={hasPermission(session?.user?.role, "orders:manage")}
+        isOwner={String(order.user) === session?.user?.id}
       />
     </>
   );

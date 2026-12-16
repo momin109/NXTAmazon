@@ -423,6 +423,7 @@ export async function cancelMyOrder(orderId: string) {
     });
     if (!result.ok) throw new Error(result.reason);
     revalidatePath(`/account/orders/${orderId}`);
+    revalidatePath("/account/orders");
     return { success: true, message: "Your order has been cancelled" };
   } catch (err) {
     return { success: false, message: formatError(err) };

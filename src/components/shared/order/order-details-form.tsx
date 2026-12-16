@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,15 +17,24 @@ import {
 } from "@/components/ui/table";
 import { IOrder } from "@/lib/db/models/order.model";
 import { cn, formatCurrency, formatDateTime } from "@/lib/utils";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cancelMyOrder } from "@/lib/actions/order.actions";
+import { toast } from "@/hooks/use-toast";
 import ProductPrice from "../product/product-price";
 
 export default function OrderDetailsForm({
   order,
+  isOwner = true,
 }: {
   order: IOrder;
   isAdmin: boolean;
+  isOwner?: boolean;
 }) {
+  const router = useRouter();
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+  const [cancelledLocally, setCancelledLocally] = useState(false);
   const {
     shippingAddress,
     items,
@@ -36,17 +47,41 @@ export default function OrderDetailsForm({
     isPaid,
     paidAt,
     isDelivered,
-    isCancelled,
+    isCancelled: orderCancelled,
     cancelReason,
+    codConfirmedAt,
     isRefunded,
     refundedAt,
     refundAmount,
     deliveredAt,
     expectedDeliveryDate,
   } = order;
+  const isCancelled = orderCancelled || cancelledLocally;
+  const canCustomerCancel =
+    isOwner && !isPaid && !isDelivered && !isCancelled && !codConfirmedAt;
   const hasPartialRefund =
     !isRefunded &&
     (paymentResult?.status === "PARTIALLY_REFUNDED" || (refundAmount ?? 0) > 0);
+
+  const handleConfirmCancel = async () => {
+    if (isCancelling) return;
+    setIsCancelling(true);
+    setCancelError(null);
+    try {
+      const res = await cancelMyOrder(order._id);
+      if (!res.success) {
+        setCancelError(res.message);
+        toast({ description: res.message, variant: "destructive" });
+        return;
+      }
+      setCancelledLocally(true);
+      setConfirmingCancel(false);
+      toast({ description: res.message });
+      router.refresh();
+    } finally {
+      setIsCancelling(false);
+    }
+  };
 
   return (
     <div className="grid md:grid-cols-3 md:gap-5">
@@ -203,6 +238,65 @@ export default function OrderDetailsForm({
               >
                 Pay Order
               </Link>
+            )}
+
+            {canCustomerCancel && (
+              <div className="space-y-2 pt-2 border-t">
+                {cancelError && (
+                  <p
+                    role="alert"
+                    className="rounded-md border border-destructive/30 bg-destructive/10 p-2 text-xs text-destructive"
+                  >
+                    {cancelError}
+                  </p>
+                )}
+                {confirmingCancel ? (
+                  <div
+                    role="dialog"
+                    aria-modal="false"
+                    aria-label="Confirm order cancellation"
+                    className="space-y-2 rounded-md border border-destructive/30 bg-destructive/5 p-3"
+                  >
+                    <p className="text-xs text-muted-foreground">
+                      Are you sure you want to cancel this order? This action cannot be undone.
+                    </p>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        disabled={isCancelling}
+                        onClick={handleConfirmCancel}
+                        className="w-full sm:w-auto"
+                      >
+                        {isCancelling ? "Cancelling..." : "Confirm cancellation"}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={isCancelling}
+                        onClick={() => {
+                          setConfirmingCancel(false);
+                          setCancelError(null);
+                        }}
+                        className="w-full sm:w-auto"
+                      >
+                        Keep order
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full text-destructive hover:text-destructive"
+                    onClick={() => setConfirmingCancel(true)}
+                  >
+                    Cancel Order
+                  </Button>
+                )}
+              </div>
             )}
           </CardContent>
         </Card>
