@@ -22,6 +22,8 @@ export const PERMISSIONS = {
   "dashboard:view": ["Admin", "Manager"],
   "products:manage": ["Admin", "Manager"],
   "orders:manage": ["Admin", "Manager"],
+  "alerts:view": ["Admin", "Manager"],
+  "alerts:manage": ["Admin"],
   "categories:view": ["Admin", "Manager"],
   "categories:manage": ["Admin"],
   "reports:view": ["Admin"],

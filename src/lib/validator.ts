@@ -224,6 +224,23 @@ export const MyOrdersQuerySchema = z.object({
   sort: z.enum(ORDER_HISTORY_SORTS).catch("newest"),
 });
 
+export const ADMIN_ALERT_STATUS_FILTERS = ["open", "resolved", "all"] as const;
+
+export const AdminAlertsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(1000).catch(1),
+  limit: z.coerce.number().int().min(1).max(50).catch(15),
+  status: z.enum(ADMIN_ALERT_STATUS_FILTERS).catch("open"),
+});
+
+export const ResolveAlertInputSchema = z.object({
+  alertId: MongoId,
+  note: z
+    .string()
+    .trim()
+    .min(2, "Resolution note must be at least 2 characters")
+    .max(500, "Resolution note must be at most 500 characters"),
+});
+
 // Order
 export const OrderInputSchema = z.object({
   user: z.union([
