@@ -336,6 +336,66 @@ export const AdjustStockInputSchema = z.object({
     .refine((v) => v !== 0, "Stock adjustment delta cannot be 0"),
 });
 
+export const ADMIN_ORDER_PAYMENT_FILTERS = [
+  "all",
+  "paid",
+  "unpaid",
+  "refunded",
+  "failed",
+] as const;
+
+export const ADMIN_ORDER_STATUS_FILTERS = [
+  "all",
+  "processing",
+  "cod-unconfirmed",
+  "delivered",
+  "cancelled",
+  "stock-issue",
+] as const;
+
+export const ADMIN_ORDER_SORTS = [
+  "newest",
+  "oldest",
+  "total-high",
+  "total-low",
+] as const;
+
+const OptionalDateString = z
+  .string()
+  .trim()
+  .refine((val) => {
+    if (val === "") return true;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) return false;
+    const d = new Date(`${val}T00:00:00.000Z`);
+    return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(val);
+  }, "Invalid date format (expected YYYY-MM-DD)")
+  .optional()
+  .transform((v) => (v === "" ? undefined : v));
+
+export const AdminOrdersQuerySchema = z
+  .object({
+    q: z.string().trim().max(100).catch(""),
+    paymentStatus: z.enum(ADMIN_ORDER_PAYMENT_FILTERS).catch("all"),
+    orderStatus: z.enum(ADMIN_ORDER_STATUS_FILTERS).catch("all"),
+    dateFrom: OptionalDateString,
+    dateTo: OptionalDateString,
+    sort: z.enum(ADMIN_ORDER_SORTS).catch("newest"),
+    page: z.coerce.number().int().min(1).max(1000).catch(1),
+    limit: z.coerce.number().int().min(1).max(50).catch(15),
+  })
+  .refine(
+    (data) => {
+      if (data.dateFrom && data.dateTo) {
+        return data.dateFrom <= data.dateTo;
+      }
+      return true;
+    },
+    {
+      message: "Start date cannot be after end date",
+      path: ["dateFrom"],
+    }
+  );
+
 // Order
 export const OrderInputSchema = z.object({
   user: z.union([

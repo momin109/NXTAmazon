@@ -12,6 +12,7 @@ const NAV_ITEMS: {
 }[] = [
   { title: "Overview", href: "/admin/overview", permission: "dashboard:view" },
   { title: "Products", href: "/admin/products", permission: "products:manage" },
+  { title: "Orders", href: "/admin/orders", permission: "orders:manage" },
   { title: "Alerts", href: "/admin/alerts", permission: "alerts:view" },
 ];
 
