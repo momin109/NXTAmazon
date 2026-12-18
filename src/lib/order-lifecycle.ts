@@ -132,6 +132,7 @@ export async function markOrderDelivered(orderId: string): Promise<boolean> {
       _id: orderId,
       isCancelled: { $ne: true },
       isDelivered: false,
+      stockIssue: { $ne: true },
       $or: [{ isPaid: true }, { paymentMethod: COD_METHOD }],
     },
     { $set: { isDelivered: true, deliveredAt: new Date() } },

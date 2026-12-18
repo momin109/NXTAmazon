@@ -396,6 +396,30 @@ export const AdminOrdersQuerySchema = z
     }
   );
 
+export const AdminOrderIdSchema = z.object({
+  orderId: MongoId,
+});
+
+export const AdminCancelOrderSchema = z.object({
+  orderId: MongoId,
+  reason: z
+    .string()
+    .trim()
+    .min(3, "Cancellation reason must be at least 3 characters")
+    .max(500, "Cancellation reason must be at most 500 characters"),
+  confirmPaidCancel: z.boolean().optional(),
+});
+
+export const AdminResolveStockIssueSchema = z.object({
+  orderId: MongoId,
+  note: z
+    .string()
+    .trim()
+    .min(2, "Resolution note must be at least 2 characters")
+    .max(500, "Resolution note must be at most 500 characters"),
+  cancelOrder: z.boolean().default(false),
+});
+
 // Order
 export const OrderInputSchema = z.object({
   user: z.union([

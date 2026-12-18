@@ -148,7 +148,7 @@ export default async function AdminOverviewPage() {
                       <TableRow key={order._id}>
                         <TableCell className="font-mono text-xs">
                           <Link
-                            href={`/account/orders/${order._id}`}
+                            href={`/admin/orders/${order._id}`}
                             className="hover:underline"
                           >
                             {formatId(order._id)}

@@ -312,7 +312,7 @@ export default async function AdminOrdersPage(props: {
                     <TableCell>{getOrderStatusBadge(order)}</TableCell>
                     <TableCell className="text-right">
                       <Link
-                        href={`/account/orders/${order._id}`}
+                        href={`/admin/orders/${order._id}`}
                         className={cn(
                           buttonVariants({ variant: "outline", size: "sm" })
                         )}
