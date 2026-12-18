@@ -241,6 +241,101 @@ export const ResolveAlertInputSchema = z.object({
     .max(500, "Resolution note must be at most 500 characters"),
 });
 
+export const ADMIN_PRODUCT_PUBLISH_FILTERS = [
+  "all",
+  "published",
+  "draft",
+] as const;
+export const ADMIN_PRODUCT_STOCK_FILTERS = ["all", "low", "out"] as const;
+export const ADMIN_PRODUCT_SORTS = [
+  "newest",
+  "price-low-to-high",
+  "price-high-to-low",
+  "stock-low-to-high",
+] as const;
+
+export const AdminProductsQuerySchema = z.object({
+  q: z.string().trim().max(100).catch(""),
+  category: z.string().trim().max(60).catch("all"),
+  published: z.enum(ADMIN_PRODUCT_PUBLISH_FILTERS).catch("all"),
+  stock: z.enum(ADMIN_PRODUCT_STOCK_FILTERS).catch("all"),
+  sort: z.enum(ADMIN_PRODUCT_SORTS).catch("newest"),
+  page: z.coerce.number().int().min(1).max(1000).catch(1),
+  limit: z.coerce.number().int().min(1).max(50).catch(12),
+});
+
+function isSafeProductImageUrl(value: string): boolean {
+  if (value.startsWith("/images/")) {
+    if (value.length <= "/images/".length || value.includes("\\")) return false;
+    const segments = value.split("/");
+    return !segments.some((seg) => seg === "." || seg === "..");
+  }
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+const SafeProductImageUrl = z
+  .string()
+  .trim()
+  .min(1, "Image URL is required")
+  .max(500, "Image URL is too long")
+  .refine(
+    isSafeProductImageUrl,
+    "Image must be a /images/... path or an https:// URL"
+  );
+
+export const AdminProductInputSchema = z.object({
+  name: z.string().trim().min(3, "Name must be at least 3 characters").max(200),
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(3, "Slug must be at least 3 characters")
+    .max(200)
+    .regex(
+      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+      "Slug may contain only lowercase letters, numbers, and hyphens"
+    ),
+  category: z.string().trim().min(1, "Category is required").max(80),
+  images: z
+    .array(SafeProductImageUrl)
+    .min(1, "Product must have at least one image")
+    .max(10, "At most 10 images are allowed"),
+  brand: z.string().trim().min(1, "Brand is required").max(80),
+  description: z.string().trim().min(1, "Description is required").max(5000),
+  isPublished: z.boolean(),
+  price: Price("Price").refine((v) => v >= 0, "Price must be non-negative"),
+  listPrice: Price("List price").refine(
+    (v) => v >= 0,
+    "List price must be non-negative"
+  ),
+  countInStock: z.coerce
+    .number()
+    .int()
+    .nonnegative("Count in stock must be a non-negative integer"),
+  tags: z.array(z.string().trim().min(1).max(50)).max(20).default([]),
+  colors: z.array(z.string().trim().min(1).max(40)).max(20).default([]),
+  sizes: z.array(z.string().trim().min(1).max(40)).max(20).default([]),
+});
+
+export const AdminProductUpdateSchema = AdminProductInputSchema.omit({
+  countInStock: true,
+});
+
+export const AdjustStockInputSchema = z.object({
+  productId: MongoId,
+  delta: z.coerce
+    .number()
+    .int()
+    .min(-10000)
+    .max(10000)
+    .refine((v) => v !== 0, "Stock adjustment delta cannot be 0"),
+});
+
 // Order
 export const OrderInputSchema = z.object({
   user: z.union([

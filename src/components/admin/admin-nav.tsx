@@ -11,6 +11,7 @@ const NAV_ITEMS: {
   permission: Permission;
 }[] = [
   { title: "Overview", href: "/admin/overview", permission: "dashboard:view" },
+  { title: "Products", href: "/admin/products", permission: "products:manage" },
   { title: "Alerts", href: "/admin/alerts", permission: "alerts:view" },
 ];
 
