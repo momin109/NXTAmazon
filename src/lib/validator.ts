@@ -420,6 +420,38 @@ export const AdminResolveStockIssueSchema = z.object({
   cancelOrder: z.boolean().default(false),
 });
 
+export const ADMIN_USER_ROLE_FILTERS = [
+  "all",
+  "User",
+  "Manager",
+  "Admin",
+] as const;
+
+export const ADMIN_USER_STATUS_FILTERS = ["all", "active", "blocked"] as const;
+
+export const ADMIN_USER_SORTS = ["newest", "oldest"] as const;
+
+export const AdminUsersQuerySchema = z.object({
+  q: z.string().trim().max(100).catch(""),
+  role: z.enum(ADMIN_USER_ROLE_FILTERS).catch("all"),
+  status: z.enum(ADMIN_USER_STATUS_FILTERS).catch("all"),
+  sort: z.enum(ADMIN_USER_SORTS).catch("newest"),
+  page: z.coerce.number().int().min(1).max(1000).catch(1),
+  limit: z.coerce.number().int().min(1).max(50).catch(15),
+});
+
+export const AdminUpdateUserRoleSchema = z.object({
+  userId: MongoId,
+  role: z.enum(["User", "Manager"], {
+    message: "Role can only be changed between Customer (User) and Manager",
+  }),
+});
+
+export const AdminToggleBlockUserSchema = z.object({
+  userId: MongoId,
+  isBlocked: z.boolean(),
+});
+
 // Order
 export const OrderInputSchema = z.object({
   user: z.union([

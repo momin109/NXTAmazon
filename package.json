@@ -23,6 +23,7 @@
     "test:phase21": "npx tsx ./scripts/tests/phase21.test.ts",
     "test:phase22": "npx tsx ./scripts/tests/phase22.test.ts",
     "test:phase23": "npx tsx ./scripts/tests/phase23.test.ts",
+    "test:phase24": "npx tsx ./scripts/tests/phase24.test.ts",
     "test:phase1b": "npx tsx ./scripts/tests/phase1b.test.ts",
     "test:phase1c": "npx tsx ./scripts/tests/phase1c.test.ts",
     "test:phase1d": "npx tsx ./scripts/tests/phase1d.test.ts",

@@ -13,6 +13,7 @@ const NAV_ITEMS: {
   { title: "Overview", href: "/admin/overview", permission: "dashboard:view" },
   { title: "Products", href: "/admin/products", permission: "products:manage" },
   { title: "Orders", href: "/admin/orders", permission: "orders:manage" },
+  { title: "Customers", href: "/admin/customers", permission: "users:view" },
   { title: "Alerts", href: "/admin/alerts", permission: "alerts:view" },
 ];
 
