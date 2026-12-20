@@ -390,6 +390,57 @@ async function main() {
     assert.equal(toAdmin.success, false);
   });
 
+  await test("Expired or replaced Admin governance lock prevents stale mutation and cannot release new owner's lock", async () => {
+    const {
+      acquireAdminGovernanceLock,
+      isAdminGovernanceLockOwner,
+      releaseAdminGovernanceLock,
+      withAdminGovernanceLock,
+      ADMIN_GOVERNANCE_LOCK,
+    } = await import("../../src/lib/admin-governance-lock");
+    const JobLock = (await import("../../src/lib/db/models/job-lock.model")).default;
+
+    // 1) Short lease expires -> stale owner1 is no longer valid
+    const owner1 = await acquireAdminGovernanceLock(25);
+    assert.ok(owner1);
+    await new Promise((r) => setTimeout(r, 45));
+    assert.equal(await isAdminGovernanceLockOwner(owner1), false);
+
+    // 2) New owner2 acquires the expired lock; stale owner1 cannot release owner2's lock
+    const owner2 = await acquireAdminGovernanceLock(5000);
+    assert.ok(owner2);
+    assert.notEqual(owner1, owner2);
+    await releaseAdminGovernanceLock(owner1);
+    assert.equal(await isAdminGovernanceLockOwner(owner2), true);
+    await releaseAdminGovernanceLock(owner2);
+
+    // 3) Inside withAdminGovernanceLock, if the lock expires and is replaced mid-flight,
+    // assertLockOwnership() returns false so the stale caller aborts before mutating User,
+    // and its finally block does not release the replacement owner's lock.
+    let replacementOwner: string | null = null;
+    const outcome = await withAdminGovernanceLock(async (assertLockOwnership) => {
+      await JobLock.updateOne(
+        { name: ADMIN_GOVERNANCE_LOCK },
+        { $set: { lockedUntil: new Date(Date.now() - 1000) } }
+      );
+      replacementOwner = await acquireAdminGovernanceLock(5000);
+      assert.ok(replacementOwner);
+
+      if (!(await assertLockOwnership())) {
+        return { success: false, message: "Lock expired before mutation" };
+      }
+      await User.updateOne({ _id: alice._id }, { $set: { isBlocked: true } });
+      return { success: true, message: "Should not have mutated" };
+    }, 5000);
+
+    assert.equal(outcome.success, false);
+    const aliceAfter = await User.findById(alice._id).lean();
+    assert.equal(Boolean(aliceAfter?.isBlocked), false);
+    assert.ok(replacementOwner);
+    assert.equal(await isAdminGovernanceLockOwner(replacementOwner!), true);
+    await releaseAdminGovernanceLock(replacementOwner!);
+  });
+
   await mongoose.connection.dropDatabase();
   await mongoose.disconnect();
 

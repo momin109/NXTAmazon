@@ -4,10 +4,10 @@ import { revalidatePath } from "next/cache";
 import mongoose from "mongoose";
 
 import { requirePermission } from "@/lib/auth/guards";
+import { withAdminGovernanceLock } from "@/lib/admin-governance-lock";
 import { connectToDatabase } from "@/lib/db";
 import Order from "@/lib/db/models/order.model";
 import User from "@/lib/db/models/user.model";
-import { withJobLock } from "@/lib/job-lock";
 import { COD_METHOD } from "@/lib/order-lifecycle";
 import { normalizeRole, type Role } from "@/lib/rbac";
 import { formatError, isObjectId, round2 } from "@/lib/utils";
@@ -22,30 +22,6 @@ import {
 
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-const ADMIN_GOVERNANCE_LOCK = "admin-user-governance";
-const ADMIN_GOVERNANCE_LEASE_MS = 10_000;
-const ADMIN_GOVERNANCE_MAX_WAIT_ATTEMPTS = 25;
-
-async function withAdminGovernanceLock(
-  fn: () => Promise<{ success: boolean; message: string }>
-): Promise<{ success: boolean; message: string }> {
-  for (let attempt = 0; attempt < ADMIN_GOVERNANCE_MAX_WAIT_ATTEMPTS; attempt++) {
-    const locked = await withJobLock(
-      ADMIN_GOVERNANCE_LOCK,
-      ADMIN_GOVERNANCE_LEASE_MS,
-      fn
-    );
-    if (locked.acquired) return locked.result;
-    await new Promise((resolve) =>
-      setTimeout(resolve, 20 + Math.floor(Math.random() * 25))
-    );
-  }
-  return {
-    success: false,
-    message: "Another admin account update is in progress. Please try again.",
-  };
 }
 
 export type AdminCustomerListItem = {
@@ -258,7 +234,7 @@ export async function setAdminUserBlocked(rawInput: {
 
     await connectToDatabase();
 
-    const outcome = await withAdminGovernanceLock(async () => {
+    const outcome = await withAdminGovernanceLock(async (assertLockOwnership) => {
       const target = await User.findById(normalizedTargetId).select(
         "role isBlocked"
       );
@@ -279,6 +255,14 @@ export async function setAdminUserBlocked(rawInput: {
             message: "Cannot block the last active Admin",
           };
         }
+      }
+
+      if (!(await assertLockOwnership())) {
+        return {
+          success: false,
+          message:
+            "Admin governance lock expired before update. Please try again.",
+        };
       }
 
       const updated = await User.findOneAndUpdate(
@@ -335,7 +319,7 @@ export async function updateAdminUserRole(rawInput: {
 
     await connectToDatabase();
 
-    const outcome = await withAdminGovernanceLock(async () => {
+    const outcome = await withAdminGovernanceLock(async (assertLockOwnership) => {
       const target = await User.findById(normalizedTargetId).select(
         "role isBlocked"
       );
@@ -363,6 +347,14 @@ export async function updateAdminUserRole(rawInput: {
             message: "Cannot demote the last active Admin",
           };
         }
+      }
+
+      if (!(await assertLockOwnership())) {
+        return {
+          success: false,
+          message:
+            "Admin governance lock expired before update. Please try again.",
+        };
       }
 
       const updated = await User.findOneAndUpdate(
