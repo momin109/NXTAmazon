@@ -2,6 +2,8 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
+import { ArrowLeft } from "lucide-react";
+
 import CustomerActionsPanel from "@/components/admin/customer-actions-panel";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -44,30 +46,31 @@ export default async function AdminCustomerDetailPage(props: {
 
   return (
     <div className="space-y-6">
-      <nav
-        aria-label="Breadcrumb"
-        className="flex items-center gap-2 text-sm text-muted-foreground"
-      >
-        <Link href="/admin/customers" className="hover:underline">
-          Customers
-        </Link>
-        <span>›</span>
-        <span className="font-medium text-foreground">{customer.name}</span>
-      </nav>
-
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{customer.name}</h1>
-          <p className="text-sm text-muted-foreground">{customer.email}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold tracking-tight">
+              {customer.name}
+            </h1>
+            <Badge variant={customer.role === "Admin" ? "default" : "outline"}>
+              {customer.role === "User" ? "Customer" : customer.role}
+            </Badge>
+            <Badge variant={customer.isBlocked ? "destructive" : "secondary"}>
+              {customer.isBlocked ? "Blocked" : "Active"}
+            </Badge>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">{customer.email}</p>
         </div>
-        <div className="flex gap-2">
-          <Badge variant={customer.role === "Admin" ? "default" : "outline"}>
-            {customer.role === "User" ? "Customer" : customer.role}
-          </Badge>
-          <Badge variant={customer.isBlocked ? "destructive" : "secondary"}>
-            {customer.isBlocked ? "Blocked" : "Active"}
-          </Badge>
-        </div>
+        <Link
+          href="/admin/customers"
+          className={cn(
+            buttonVariants({ variant: "outline", size: "sm" }),
+            "gap-1.5 self-start sm:self-auto"
+          )}
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>Back to Customers</span>
+        </Link>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

@@ -1,10 +1,14 @@
 import { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 
 import ProductForm from "@/components/admin/product-form";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { getAdminProductById } from "@/lib/actions/admin/product.actions";
 import { AuthError, requirePermission } from "@/lib/auth/guards";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Edit Product",
@@ -28,23 +32,29 @@ export default async function AdminEditProductPage(props: {
 
   return (
     <div className="space-y-6">
-      <nav
-        aria-label="Breadcrumb"
-        className="flex items-center gap-2 text-sm text-muted-foreground"
-      >
-        <Link href="/admin/products" className="hover:underline">
-          Products
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold tracking-tight">Edit Product</h1>
+            <Badge variant={product.isPublished ? "default" : "secondary"}>
+              {product.isPublished ? "Published" : "Draft"}
+            </Badge>
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {product.name} · Sales: {product.numSales} · Rating:{" "}
+            {product.avgRating.toFixed(1)} ({product.numReviews} reviews)
+          </p>
+        </div>
+        <Link
+          href="/admin/products"
+          className={cn(
+            buttonVariants({ variant: "outline", size: "sm" }),
+            "gap-1.5 self-start sm:self-auto"
+          )}
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>Back to Products</span>
         </Link>
-        <span>›</span>
-        <span className="font-medium text-foreground">{product.name}</span>
-      </nav>
-
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-2xl font-bold tracking-tight">Edit Product</h1>
-        <p className="text-xs text-muted-foreground">
-          Sales: {product.numSales} · Rating: {product.avgRating.toFixed(1)} (
-          {product.numReviews} reviews)
-        </p>
       </div>
 
       <ProductForm mode="edit" initialProduct={product} />

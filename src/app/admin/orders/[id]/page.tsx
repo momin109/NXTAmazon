@@ -3,8 +3,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
+import { ArrowLeft } from "lucide-react";
+
 import OrderActionsPanel from "@/components/admin/order-actions-panel";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -18,7 +21,7 @@ import { getAdminOrderById } from "@/lib/actions/admin/order.actions";
 import { AuthError, requirePermission } from "@/lib/auth/guards";
 import { COD_METHOD } from "@/lib/order-lifecycle";
 import { isAdminRole } from "@/lib/rbac";
-import { formatCurrency, formatDateTime, formatId } from "@/lib/utils";
+import { cn, formatCurrency, formatDateTime, formatId } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Admin Order Details",
@@ -48,38 +51,35 @@ export default async function AdminOrderDetailPage(props: {
 
   return (
     <div className="space-y-6">
-      <nav
-        aria-label="Breadcrumb"
-        className="flex items-center gap-2 text-sm text-muted-foreground"
-      >
-        <Link href="/admin/orders" className="hover:underline">
-          Orders
-        </Link>
-        <span>›</span>
-        <span className="font-medium text-foreground">
-          Order {formatId(order._id)}
-        </span>
-      </nav>
-
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            Order {formatId(order._id)}
-          </h1>
-          <p className="text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold tracking-tight">
+              Order {formatId(order._id)}
+            </h1>
+            {order.isCancelled ? (
+              <Badge variant="destructive">Cancelled</Badge>
+            ) : order.isDelivered ? (
+              <Badge>Delivered</Badge>
+            ) : (
+              <Badge variant="secondary">Pending Delivery</Badge>
+            )}
+            {order.stockIssue && <Badge variant="destructive">Stock Issue</Badge>}
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">
             Placed on {formatDateTime(new Date(order.createdAt)).dateTime}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {order.isCancelled ? (
-            <Badge variant="destructive">Cancelled</Badge>
-          ) : order.isDelivered ? (
-            <Badge>Delivered</Badge>
-          ) : (
-            <Badge variant="secondary">Pending Delivery</Badge>
+        <Link
+          href="/admin/orders"
+          className={cn(
+            buttonVariants({ variant: "outline", size: "sm" }),
+            "gap-1.5 self-start sm:self-auto"
           )}
-          {order.stockIssue && <Badge variant="destructive">Stock Issue</Badge>}
-        </div>
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>Back to Orders</span>
+        </Link>
       </div>
 
       {order.isCancelled && (

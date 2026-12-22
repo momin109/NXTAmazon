@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { CheckCircle2 } from "lucide-react";
 
 import ResolveAlertButton from "@/components/admin/resolve-alert-button";
 import { Badge } from "@/components/ui/badge";
@@ -46,23 +47,25 @@ export default async function AdminAlertsPage(props: {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Admin Alerts</h1>
           <p className="text-sm text-muted-foreground">
-            {data.totalAlerts} {data.totalAlerts === 1 ? "alert" : "alerts"} found
+            {data.totalAlerts} {data.totalAlerts === 1 ? "alert" : "alerts"}{" "}
+            found
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="inline-flex flex-wrap gap-1.5 rounded-lg border bg-card p-1 shadow-xs">
           {ADMIN_ALERT_STATUS_FILTERS.map((statusOption) => (
             <Link
               key={statusOption}
               href={buildAlertsHref({ status: statusOption, page: 1 })}
               className={cn(
                 buttonVariants({
-                  variant: data.status === statusOption ? "default" : "outline",
+                  variant: data.status === statusOption ? "default" : "ghost",
                   size: "sm",
-                })
+                }),
+                "h-8"
               )}
             >
               {statusOption.charAt(0).toUpperCase() + statusOption.slice(1)}
@@ -72,17 +75,29 @@ export default async function AdminAlertsPage(props: {
       </div>
 
       {data.alerts.length === 0 ? (
-        <Card>
-          <CardContent className="py-10 text-center text-sm text-muted-foreground">
-            No alerts match the selected filter.
+        <Card className="rounded-xl shadow-xs">
+          <CardContent className="flex flex-col items-center gap-2 py-12 text-center">
+            <CheckCircle2 className="h-8 w-8 text-emerald-600" />
+            <p className="text-sm font-medium">No alerts found</p>
+            <p className="text-xs text-muted-foreground">
+              No alerts match the selected filter.
+            </p>
           </CardContent>
         </Card>
       ) : (
         <div className="space-y-3">
           {data.alerts.map((alert) => (
-            <Card key={alert._id}>
-              <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-start sm:justify-between">
-                <div className="space-y-1.5">
+            <Card
+              key={alert._id}
+              className={cn(
+                "rounded-xl shadow-xs transition-colors",
+                alert.status === "open" &&
+                  alert.severity === "critical" &&
+                  "border-destructive/40"
+              )}
+            >
+              <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between">
+                <div className="space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge
                       variant={
@@ -93,7 +108,9 @@ export default async function AdminAlertsPage(props: {
                     >
                       {alert.severity}
                     </Badge>
-                    <Badge variant="outline">{alert.type}</Badge>
+                    <Badge variant="outline" className="font-mono text-[11px]">
+                      {alert.type}
+                    </Badge>
                     <Badge
                       variant={
                         alert.status === "open" ? "destructive" : "secondary"
@@ -106,17 +123,20 @@ export default async function AdminAlertsPage(props: {
                     </span>
                     {alert.orderId && (
                       <Link
-                        href={`/account/orders/${alert.orderId}`}
-                        className="font-mono text-xs text-primary hover:underline"
+                        href={`/admin/orders/${alert.orderId}`}
+                        className="font-mono text-xs font-medium text-primary hover:underline"
                       >
                         Order {formatId(alert.orderId)}
                       </Link>
                     )}
                   </div>
-                  <p className="text-sm">{alert.message}</p>
+                  <p className="text-sm leading-relaxed">{alert.message}</p>
                   {alert.status === "resolved" && alert.resolvedNote && (
-                    <p className="text-xs text-muted-foreground">
-                      Resolved by {alert.resolvedBy ?? "staff"}
+                    <p className="rounded-md bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground">
+                      Resolved by{" "}
+                      <span className="font-medium text-foreground">
+                        {alert.resolvedBy ?? "staff"}
+                      </span>
                       {alert.resolvedAt
                         ? ` at ${formatDateTime(new Date(alert.resolvedAt)).dateTime}`
                         : ""}
@@ -137,9 +157,13 @@ export default async function AdminAlertsPage(props: {
       )}
 
       {data.totalPages > 1 && (
-        <div className="flex items-center justify-between border-t pt-4">
+        <div className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 shadow-xs">
           <p className="text-sm text-muted-foreground">
-            Page {data.page} of {data.totalPages}
+            Page <span className="font-medium text-foreground">{data.page}</span>{" "}
+            of{" "}
+            <span className="font-medium text-foreground">
+              {data.totalPages}
+            </span>
           </p>
           <div className="flex gap-2">
             {data.page > 1 ? (

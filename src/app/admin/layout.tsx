@@ -1,11 +1,11 @@
-import Image from "next/image";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import AdminNav from "@/components/admin/admin-nav";
-import { Badge } from "@/components/ui/badge";
+import AdminShell from "@/components/admin/admin-shell";
 import { AuthError, requirePermission } from "@/lib/auth/guards";
 import { APP_NAME } from "@/lib/constants";
+import { connectToDatabase } from "@/lib/db";
+import AdminAlert from "@/lib/db/models/admin-alert.model";
+import { hasPermission } from "@/lib/rbac";
 
 export default async function AdminLayout({
   children,
@@ -22,34 +22,19 @@ export default async function AdminLayout({
     redirect("/");
   }
 
+  let openAlertsCount = 0;
+  if (hasPermission(user.role, "alerts:view")) {
+    await connectToDatabase();
+    openAlertsCount = await AdminAlert.countDocuments({ status: "open" });
+  }
+
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="border-b bg-background">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-4">
-            <Link href="/" className="flex items-center gap-2 font-bold text-lg">
-              <Image
-                src="/icons/logo.svg"
-                width={32}
-                height={32}
-                alt={`${APP_NAME} logo`}
-              />
-              <span>{APP_NAME} Admin</span>
-            </Link>
-            <AdminNav role={user.role} />
-          </div>
-          <div className="flex items-center gap-3 text-xs text-muted-foreground">
-            <span>{user.name}</span>
-            <Badge variant="outline">{user.role}</Badge>
-            <Link href="/" className="hover:underline">
-              Storefront
-            </Link>
-          </div>
-        </div>
-      </header>
-      <main className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-6">
-        {children}
-      </main>
-    </div>
+    <AdminShell
+      appName={APP_NAME}
+      user={{ name: user.name, role: user.role }}
+      openAlertsCount={openAlertsCount}
+    >
+      {children}
+    </AdminShell>
   );
 }
