@@ -134,6 +134,7 @@ async function main() {
       createdId,
       validProductInput({
         name: "Admin Test Sneaker V2",
+        isPublished: true,
         countInStock: 999, // must be ignored so reserved stock (7) is not overwritten
         numSales: 9999,
         avgRating: 1,

@@ -188,7 +188,8 @@ async function main() {
       { name: "L3", email: "l3@example.com" },
       { name: "L4", email: "l4@example.com", role: "Manager", isBlocked: true },
     ]);
-    const out = execFileSync("npx", ["tsx", "scripts/migrate-roles.ts"], { env: process.env, encoding: "utf8" });
+    const tsxCli = require.resolve("tsx/cli");
+    const out = execFileSync(process.execPath, [tsxCli, "scripts/migrate-roles.ts"], { env: process.env, encoding: "utf8" });
     assert.match(out, /Roles normalized: 3/);
     const byEmail = async (e: string) => col.findOne({ email: e });
     assert.equal((await byEmail("l1@example.com"))?.role, "Admin");
@@ -198,7 +199,7 @@ async function main() {
     assert.equal((await byEmail("l4@example.com"))?.isBlocked, true); // untouched
     assert.equal((await byEmail("l1@example.com"))?.isBlocked, false);
     // idempotent
-    const again = execFileSync("npx", ["tsx", "scripts/migrate-roles.ts"], { env: process.env, encoding: "utf8" });
+    const again = execFileSync(process.execPath, [tsxCli, "scripts/migrate-roles.ts"], { env: process.env, encoding: "utf8" });
     assert.match(again, /Roles normalized: 0\. isBlocked added: 0/);
   });
 

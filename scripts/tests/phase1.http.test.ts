@@ -161,10 +161,10 @@ async function main() {
       assert.ok(!loc(r).includes("/sign-in") && !loc(r).includes("/admin"), loc(r));
     }
   });
-  await test("Manager and Admin pass the gate (404 only because the admin pages arrive in Phase 2)", async () => {
+  await test("Manager and Admin pass the gate and load /admin/overview", async () => {
     for (const c of [cookies.manager, cookies.admin]) {
       const r = await http("/admin/overview", c);
-      assert.equal(r.status, 404);
+      assert.equal(r.status, 200);
     }
   });
   await test("GHSA-f82v-jwr5-mffw regression: the x-middleware-subrequest header cannot skip the /admin gate", async () => {

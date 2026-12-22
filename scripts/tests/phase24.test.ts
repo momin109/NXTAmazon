@@ -119,6 +119,7 @@ async function main() {
         clientId: "c1",
         name: product.name,
         slug: product.slug,
+        category: product.category,
         image: product.images[0],
         price: 50,
         quantity: 2,
@@ -145,7 +146,15 @@ async function main() {
 
     const parsed = AdminUsersQuerySchema.parse({ page: "0", limit: "999" });
     assert.equal(parsed.page, 1);
-    assert.equal(parsed.limit, 50);
+    assert.equal(parsed.limit, 15);
+
+    const parsedLower = AdminUsersQuerySchema.parse({ page: "1001", limit: "0" });
+    assert.equal(parsedLower.page, 1);
+    assert.equal(parsedLower.limit, 15);
+
+    const parsedMax = AdminUsersQuerySchema.parse({ page: "2", limit: "50" });
+    assert.equal(parsedMax.page, 2);
+    assert.equal(parsedMax.limit, 50);
 
     const blockValid = AdminToggleBlockUserSchema.safeParse({
       userId: String(alice._id),
@@ -450,6 +459,7 @@ async function main() {
 }
 
 main().catch((err) => {
+  console.error("Test run crashed:", err);
   printHint(err);
   process.exit(1);
 });
